@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../api/api_client.dart';
-import '../../models/json.dart';
 import '../../models/page.dart';
 import '../../models/summary.dart';
 import '../../models/transaction.dart';
@@ -11,14 +10,14 @@ import '../../result/result.dart';
 import '../transaction_repository.dart';
 
 class RemoteTransactionRepository implements TransactionRepository {
-  RemoteTransactionRepository({required ApiClient client}) : _client = client;
+  RemoteTransactionRepository({required this.client});
 
-  final ApiClient _client;
+  final ApiClient client;
   final _changes = StreamController<List<Transaction>>.broadcast();
 
   @override
   Future<Result<Page<Transaction>>> list(TransactionFilter filter) async {
-    final res = await _client.get(
+    final res = await client.get(
       '/transactions',
       query: filter.toQueryParameters(),
     );
@@ -32,7 +31,7 @@ class RemoteTransactionRepository implements TransactionRepository {
 
   @override
   Future<Result<Transaction>> getById(String id) async {
-    final res = await _client.get('/transactions/$id');
+    final res = await client.get('/transactions/$id');
     return res.flatMap((data) {
       if (data is! Map) return Failure(const UnknownError('Invalid transaction response'));
       return Ok(Transaction.fromJson(Map<String, Object?>.from(data)));
@@ -41,7 +40,7 @@ class RemoteTransactionRepository implements TransactionRepository {
 
   @override
   Future<Result<Transaction>> create(Transaction transaction) async {
-    final res = await _client.post('/transactions', body: transaction.toJson());
+    final res = await client.post('/transactions', body: transaction.toJson());
     return res.flatMap((data) {
       if (data is! Map) return Failure(const UnknownError('Invalid create response'));
       final created = Transaction.fromJson(Map<String, Object?>.from(data));
@@ -52,7 +51,7 @@ class RemoteTransactionRepository implements TransactionRepository {
 
   @override
   Future<Result<Transaction>> update(Transaction transaction) async {
-    final res = await _client.put(
+    final res = await client.put(
       '/transactions/${transaction.id}',
       body: transaction.toJson(),
     );
@@ -66,14 +65,14 @@ class RemoteTransactionRepository implements TransactionRepository {
 
   @override
   Future<Result<void>> delete(String id) async {
-    final res = await _client.delete('/transactions/$id');
+    final res = await client.delete('/transactions/$id');
     _emitUpdate();
-    return res.map((_) => null);
+    return res.map((_) {});
   }
 
   @override
   Future<Result<Summary>> summary(String month) async {
-    final res = await _client.get('/summary', query: {'month': month});
+    final res = await client.get('/summary', query: {'month': month});
     return res.flatMap((data) {
       if (data is! Map) return Failure(const UnknownError('Invalid summary response'));
       return Ok(Summary.fromJson(Map<String, Object?>.from(data)));
@@ -82,7 +81,7 @@ class RemoteTransactionRepository implements TransactionRepository {
 
   @override
   Future<Result<int>> importCsv(String csvContent) async {
-    final res = await _client.post(
+    final res = await client.post(
       '/transactions/import',
       body: {'csv': csvContent},
     );

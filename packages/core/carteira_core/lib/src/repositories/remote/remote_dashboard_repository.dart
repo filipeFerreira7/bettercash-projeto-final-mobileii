@@ -1,19 +1,18 @@
 import '../../api/api_client.dart';
 import '../../models/dashboard.dart';
-import '../../models/json.dart';
 import '../../models/summary.dart';
 import '../../result/app_error.dart';
 import '../../result/result.dart';
 import '../dashboard_repository.dart';
 
 class RemoteDashboardRepository implements DashboardRepository {
-  RemoteDashboardRepository({required ApiClient client}) : _client = client;
+  RemoteDashboardRepository({required this.client});
 
-  final ApiClient _client;
+  final ApiClient client;
 
   @override
   Future<Result<Summary>> getSummary(String month) async {
-    final res = await _client.get('/summary', query: {'month': month});
+    final res = await client.get('/summary', query: {'month': month});
     return res.flatMap((data) {
       if (data is! Map) return Failure(const UnknownError('Invalid summary response'));
       return Ok(Summary.fromJson(Map<String, Object?>.from(data)));
@@ -22,7 +21,7 @@ class RemoteDashboardRepository implements DashboardRepository {
 
   @override
   Future<Result<Dashboard>> getDashboard(String month) async {
-    final res = await _client.get('/dashboard', query: {'month': month});
+    final res = await client.get('/dashboard', query: {'month': month});
     return res.flatMap((data) {
       if (data is! Map) return Failure(const UnknownError('Invalid dashboard response'));
       return Ok(Dashboard.fromJson(Map<String, Object?>.from(data)));
@@ -34,7 +33,7 @@ class RemoteDashboardRepository implements DashboardRepository {
     required String month,
     required String format,
   }) async {
-    final res = await _client.get(
+    final res = await client.get(
       '/dashboard/export',
       query: {'month': month, 'format': format},
     );

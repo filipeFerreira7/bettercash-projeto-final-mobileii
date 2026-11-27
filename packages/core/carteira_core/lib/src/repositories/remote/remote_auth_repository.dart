@@ -1,5 +1,4 @@
 import '../../api/api_client.dart';
-import '../../models/json.dart';
 import '../../models/session.dart';
 import '../../result/app_error.dart';
 import '../../result/result.dart';
@@ -9,12 +8,11 @@ import '../auth_repository.dart';
 
 class RemoteAuthRepository implements AuthRepository {
   RemoteAuthRepository({
-    required ApiClient client,
+    required this.client,
     SessionStorage? storage,
-  })  : _client = client,
-        _storage = storage ?? InMemorySessionStorage();
+  }) : _storage = storage ?? InMemorySessionStorage();
 
-  final ApiClient _client;
+  final ApiClient client;
   final SessionStorage _storage;
   Session? _session;
 
@@ -26,7 +24,7 @@ class RemoteAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    final res = await _client.post(
+    final res = await client.post(
       '/auth/login',
       body: {'email': email, 'password': password},
     );
@@ -35,7 +33,7 @@ class RemoteAuthRepository implements AuthRepository {
       if (data is! Map) return Failure(const UnknownError('Malformed login response'));
       final session = Session.fromJson(Map<String, Object?>.from(data));
       _session = session;
-      _client.token = session.token;
+      client.token = session.token;
       _storage.write(session);
       return Ok(session);
     });
@@ -43,18 +41,18 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<Result<void>> logout() async {
-    final res = await _client.post('/auth/logout');
+    final res = await client.post('/auth/logout');
     _session = null;
-    _client.token = null;
+    client.token = null;
     await _storage.clear();
-    return res.map((_) => null);
+    return res.map((_) {});
   }
 
   @override
   Future<Result<Session?>> restore() async {
     _session = await _storage.read();
     if (_session != null) {
-      _client.token = _session!.token;
+      client.token = _session!.token;
     }
     return Ok(_session);
   }

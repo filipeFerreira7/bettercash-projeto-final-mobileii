@@ -10,9 +10,10 @@ abstract final class HomeFactory {
     DashboardRepository? dashboardRepository,
     HomeCoordinator? coordinator,
     ValueNotifier<ThemeMode>? themeNotifier,
+    ValueChanged<int>? onNavigateTab,
   }) {
     final repository = dashboardRepository ?? InMemoryDashboardRepository();
-    final coord = coordinator ?? const HomeCoordinator();
+    final coord = coordinator ?? HomeCoordinator(onNavigateTab: onNavigateTab);
 
     final viewModel = HomeViewModel(
       dashboardRepository: repository,

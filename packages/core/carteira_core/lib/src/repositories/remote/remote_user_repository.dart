@@ -1,18 +1,17 @@
 import '../../api/api_client.dart';
-import '../../models/json.dart';
 import '../../models/user.dart';
 import '../../result/app_error.dart';
 import '../../result/result.dart';
 import '../user_repository.dart';
 
 class RemoteUserRepository implements UserRepository {
-  RemoteUserRepository({required ApiClient client}) : _client = client;
+  RemoteUserRepository({required this.client});
 
-  final ApiClient _client;
+  final ApiClient client;
 
   @override
   Future<Result<User>> getProfile() async {
-    final res = await _client.get('/me');
+    final res = await client.get('/me');
     return res.flatMap((data) {
       if (data is! Map) return Failure(const UnknownError('Invalid user profile response'));
       return Ok(User.fromJson(Map<String, Object?>.from(data)));
@@ -24,7 +23,7 @@ class RemoteUserRepository implements UserRepository {
     required String name,
     String? avatarUrl,
   }) async {
-    final res = await _client.put(
+    final res = await client.put(
       '/me',
       body: {
         'name': name,
