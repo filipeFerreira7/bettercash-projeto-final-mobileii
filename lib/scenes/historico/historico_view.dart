@@ -70,7 +70,10 @@ class _HistoricoViewState extends State<HistoricoView> {
           ),
           floatingActionButton: FloatingActionButton(
             key: const Key('historico_fab_add'),
-            onPressed: () => widget.coordinator.onAddTransaction(context),
+            onPressed: () => widget.coordinator.onAddTransaction(
+              context,
+              repository: vm.repository,
+            ),
             backgroundColor: semantic.income,
             foregroundColor: Colors.white,
             shape: const CircleBorder(),

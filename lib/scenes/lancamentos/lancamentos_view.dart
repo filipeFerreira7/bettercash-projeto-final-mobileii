@@ -78,7 +78,10 @@ class _LancamentosViewState extends State<LancamentosView> {
           ),
           floatingActionButton: FloatingActionButton(
             key: const Key('lancamentos_fab_add'),
-            onPressed: () => widget.coordinator.onAddTransaction(context),
+            onPressed: () => widget.coordinator.onAddTransaction(
+              context,
+              repository: vm.repository,
+            ),
             backgroundColor: semantic.income,
             foregroundColor: Colors.white,
             shape: const CircleBorder(),
