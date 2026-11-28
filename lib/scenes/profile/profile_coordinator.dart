@@ -1,7 +1,14 @@
 import 'package:carteira_design_system/carteira_design_system.dart';
 import 'package:flutter/material.dart';
 
-/// Coordinator handling navigation flow and modal interactions for Profile Scene.
+import 'sub_scenes/accounts_scene.dart';
+import 'sub_scenes/categories_scene.dart';
+import 'sub_scenes/currency_scene.dart';
+import 'sub_scenes/notifications_scene.dart';
+import 'sub_scenes/privacy_scene.dart';
+import 'sub_scenes/support_scene.dart';
+
+/// Coordinator handling navigation flow and route transitions for Profile Scene and its sub-scenes.
 class ProfileCoordinator {
   const ProfileCoordinator({
     this.onNavigateTab,
@@ -109,42 +116,40 @@ class ProfileCoordinator {
     );
   }
 
+  /// Navigates to Accounts and Wallets scene screen.
   void onOpenAccounts(BuildContext context) {
-    _showSnackBar(context, 'Contas e carteiras');
+    Navigator.of(context).push(AccountsScene.route());
   }
 
+  /// Navigates to Categories scene screen.
   void onOpenCategories(BuildContext context) {
-    _showSnackBar(context, 'Gerenciar Categorias');
+    Navigator.of(context).push(CategoriesScene.route());
   }
 
+  /// Navigates to Currency selection scene screen.
   void onOpenCurrency(BuildContext context) {
-    _showSnackBar(context, 'Seleção de Moeda');
+    Navigator.of(context).push(CurrencyScene.route());
   }
 
+  /// Navigates to Notifications settings scene screen.
   void onOpenNotifications(BuildContext context) {
-    _showSnackBar(context, 'Configurações de Notificações');
+    Navigator.of(context).push(NotificationsScene.route());
   }
 
+  /// Navigates to Privacy & Security settings scene screen.
   void onOpenPrivacy(BuildContext context) {
-    _showSnackBar(context, 'Privacidade e Segurança');
+    Navigator.of(context).push(PrivacyScene.route());
   }
 
+  /// Navigates to Help & Support scene screen.
   void onOpenSupport(BuildContext context) {
-    _showSnackBar(context, 'Ajuda e Suporte');
+    Navigator.of(context).push(SupportScene.route());
   }
 
+  /// Coordinates navigation when switching tabs.
   void onTabSelected(BuildContext context, int index) {
     if (onNavigateTab != null) {
       onNavigateTab!(index);
     }
-  }
-
-  void _showSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 1),
-      ),
-    );
   }
 }
