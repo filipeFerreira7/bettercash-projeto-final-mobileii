@@ -2,7 +2,7 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.13.4+-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.13+-0175C2?logo=dart&logoColor=white)](https://dart.dev)
-[![Architecture](https://img.shields.io/badge/Architecture-MVVM%20%2B%20Factory-green)](#-arquitetura-e-padrões-de-projeto)
+[![Architecture](https://img.shields.io/badge/Architecture-MVVM%20%2B%20Factory%20%2B%20Coordinator-green)](#-arquitetura-e-padrões-de-projeto)
 [![Version](https://img.shields.io/badge/API%20Contract-v1.0-blue)](#-contrato-da-api-rest-mock)
 
 Projeto desenvolvido para a disciplina **Mobile II (Formação Mobile Dart/Flutter)**. O **BetterCash** é um sistema completo de gestão e controle de finanças pessoais com auxílio de Inteligência Artificial para análise comportamental e recomendações financeiras.
@@ -25,8 +25,8 @@ Projeto desenvolvido para a disciplina **Mobile II (Formação Mobile Dart/Flutt
 
 - **Projeto:** BetterCash — Mobile II
 - **Aluno / Desenvolvedor:** Filipe Batista Ferreira
-- **Arquitetura:** MVVM (Model-View-ViewModel) + Factory Pattern
-- **Stack:** Flutter / Dart · API REST Mock
+- **Arquitetura:** MVVM (Model-View-ViewModel) + Factory + Coordinator
+- **Stack:** Flutter / Dart · API REST Mock · SharedPreferences (sessão)
 - **Versão do Contrato:** 1.0 (Outubro/2026)
 
 ---
@@ -36,6 +36,7 @@ Projeto desenvolvido para a disciplina **Mobile II (Formação Mobile Dart/Flutt
 O **BetterCash** auxilia os usuários a registrarem receitas, despesas e transferências ao longo do mês. O sistema analisa o comportamento financeiro com o apoio de IA e fornece sugestões práticas para otimizar a saúde financeira.
 
 ### ⚙️ Funcionalidades Principais
+- 🔐 **Autenticação & Sessão:** Cena de Login (`scenes/login/`), autenticação via token JWT, persistência da sessão com `SharedPreferences` (`AuthStorage`) e logout que encerra a sessão e retorna ao Login.
 - 👤 **Gerenciamento de Usuários:** Cadastro, autenticação via token JWT, e edição de perfil.
 - 💳 **Gerenciamento de Transações:** CRUD completo de receitas, despesas e transferências com filtros e busca.
 - 🤖 **Análise Financeira com IA:** Insights automatizados com pontuação de saúde financeira e recomendações de economia.
@@ -43,18 +44,22 @@ O **BetterCash** auxilia os usuários a registrarem receitas, despesas e transfe
 - 📄 **Exportação de Dashboard:** Geração de relatórios com gráficos em formato PDF ou PNG.
 - 📥 **Importação de Extrato Bancário:** Processamento de extratos bancários via arquivo CSV ou JSON.
 - 📱 **Suporte a QR Code:** Compartilhamento rápido e preparação para pagamentos via Pix.
+- 🍔 **Menu de Opções do Header:** `HeaderOptionsMenu` com navegação rápida entre abas, alternância de tema claro/escuro e logout.
 
 ---
 
 ## 🏗 Arquitetura e Padrões de Projeto
 
-O projeto adota rigorosamente o padrão **MVVM por Componente + Factory Pattern** como ponto único de criação de componentes e telas.
+O projeto adota rigorosamente o padrão **MVVM por Componente + Factory Pattern** como ponto único de criação de componentes e telas. Cada cena possui também um **Coordinator** responsável pela navegação.
 
 ```
-Main ──► Screens ──► Factory ──► ViewModel ◄──► Services ──► ApiClient / Mock
+Main ──► Scenes ──► Factory ──► ViewModel ◄──► Services ──► ApiClient / Mock
                        │             ▲
                        ▼             │ (notifica via ChangeNotifier)
                    Component ────────┘ (Stateless Widget puro)
+                       │
+                       ▼
+                  Coordinator ──► Navegação entre cenas / rotas
 ```
 
 ### 🧩 Responsabilidades dos Módulos
@@ -65,20 +70,27 @@ Main ──► Screens ──► Factory ──► ViewModel ◄──► Servic
    - Notifica os componentes quando o estado é alterado (`notifyListeners()`).
    - Não possui acoplamento direto com código de renderização do Flutter Material.
 
-2. **Component (`*_component.dart`):**
+2. **Component / View (`*_view.dart`):**
    - Widget puro (preferencialmente `StatelessWidget`).
    - Recebe o ViewModel e cuida apenas da renderização visual (sem lógica de negócio).
 
 3. **Factory (`*_factory.dart`):**
-   - Ponto único de criação do par `ViewModel` + `Component`.
+   - Ponto único de criação do par `ViewModel` + `View`.
    - Injeta os serviços e dependências necessárias. As telas invocam apenas as Factories.
 
-4. **Common (`lib/common/`):**
-   - **Theme:** Centralização dos tokens de cor, espaçamento e tipografia (`app_theme.dart`).
-   - **Routes:** Gerenciamento centralizado de navegação (`app_routes.dart`).
+4. **Coordinator (`*_coordinator.dart`):**
+   - Centraliza a navegação entre cenas (ex.: `LoginCoordinator.navigateToHome`, `ProfileCoordinator.onSessionClosed`).
+   - Desacopla a View da navegação direta com `Navigator`.
+
+5. **Common (`lib/common/`):**
    - **BaseViewModel:** Classe abstrata base com gerenciamento de estado (`isLoading`, `errorMessage`).
-   - **Models:** Classes de domínio imutáveis que representam os dados da API.
-   - **Services:** Camada de infraestrutura e acesso à API HTTP/Mock (`AuthService`, `TransactionService`, `AiService`, `DashboardService`).
+
+6. **Storage (`lib/storage/`):**
+   - **AuthStorage:** Persistência da sessão de autenticação e do token Bearer via `SharedPreferences` (implementa o contrato `SessionStorage` do `carteira_core`).
+
+7. **Packages (`packages/`):**
+   - **carteira_core:** Modelos de domínio, `Result`/`AppError`, repositórios (`AuthRepository`, `TransactionRepository`, etc.) com implementações `InMemory` e `Remote`, `ApiClient` e formatters — Dart puro, sem dependência do Flutter.
+   - **carteira_design_system:** Tokens de tema (`AppColors`, `AppSpacing`, `AppRadius`, `AppTypography`), `AppTheme` e componentes atômicos reutilizáveis.
 
 ---
 
@@ -86,57 +98,58 @@ Main ──► Screens ──► Factory ──► ViewModel ◄──► Servic
 
 ```text
 lib/
-├── common/                              ← Recursos compartilhados
-│   ├── theme/
-│   │   └── app_theme.dart               ← Tokens: cor, espaçamento, tipografia
-│   ├── routes/
-│   │   └── app_routes.dart              ← Gerenciador de rotas central
-│   ├── viewmodel/
-│   │   └── base_view_model.dart         ← Classe base com ChangeNotifier
-│   ├── models/                          ← Modelos de domínio imutáveis
-│   │   ├── user.dart
-│   │   ├── transaction.dart
-│   │   ├── summary.dart
-│   │   └── ai_insight.dart
-│   └── services/                        ← Clientes HTTP e Repositórios
-│       ├── api_client.dart
-│       ├── auth_service.dart
-│       ├── transaction_service.dart
-│       ├── ai_service.dart
-│       └── dashboard_service.dart
-├── components/                          ← Componentes reusáveis (MVVM + Factory)
-│   ├── action_button/
-│   │   ├── action_button_view_model.dart
-│   │   ├── action_button_component.dart
-│   │   └── action_button_factory.dart
-│   ├── loading/
-│   ├── tab_bar/
-│   ├── list_items/
-│   ├── transaction_card/
-│   └── chart_card/
-├── screens/                             ← Telas da aplicação
-│   ├── login_screen.dart
-│   ├── home_screen.dart
-│   ├── transactions_screen.dart
-│   ├── dashboard_screen.dart
-│   ├── profile_screen.dart
-│   └── sample_screen.dart               ← Catálogo e galeria de componentes
-└── main.dart                            ← Ponto de entrada da aplicação
+├── main.dart                            ← Ponto de entrada (tema + LoginFactory)
+├── common/
+│   └── viewmodel/
+│       └── base_view_model.dart         ← Classe base com ChangeNotifier
+├── components/                          ← Componentes compartilhados
+│   ├── header_options_menu.dart         ← Menu (...) com navegação, tema e logout
+│   └── transaction_detail_dialog.dart   ← Diálogo de detalhes da transação
+├── scenes/                              ← Cenas da aplicação (MVVM + Factory + Coordinator)
+│   ├── main_shell.dart                  ← Shell principal com abas (tabs)
+│   ├── login/                           ← Cena de Login (nova)
+│   │   ├── login_coordinator.dart       ← Navegação Login → Home
+│   │   ├── login_factory.dart           ← Injeta AuthRepository + AuthStorage
+│   │   ├── login_view.dart              ← Formulário de e-mail/senha
+│   │   ├── login_view_model.dart        ← Validação e chamada de autenticação
+│   │   └── server_login.dart            ← LoginMockServer / LoginServer (API /auth/login)
+│   ├── home/
+│   ├── lancamentos/
+│   ├── historico/
+│   ├── novo_lancamento/
+│   └── profile/
+│       ├── profile_coordinator.dart     ← Logout encerra sessão e volta ao Login
+│       ├── profile_factory.dart
+│       ├── profile_view.dart
+│       ├── profile_view_model.dart
+│       └── sub_scenes/                  ← Sub-cenas de configuração
+│           ├── accounts_scene.dart      ← Contas e carteiras (CRUD)
+│           ├── categories_scene.dart    ← Categorias (CRUD)
+│           ├── currency_scene.dart
+│           ├── notifications_scene.dart
+│           ├── privacy_scene.dart
+│           └── support_scene.dart
+└── storage/
+    └── auth_storage.dart                ← Sessão/token persistidos (SharedPreferences)
+
+packages/
+├── core/carteira_core/                  ← Domínio: models, repositories, ApiClient, Result
+└── components/design_system/            ← Pacote Design System (tokens + componentes)
 ```
 
 ---
 
 ## 🎨 Design System (`carteira_design_system`)
 
-O projeto inclui um pacote dedicado de Design System localizado em `design_system/`, contendo tokens fundamentais e componentes atômicos.
+O projeto inclui um pacote dedicado de Design System localizado em `packages/components/design_system/`, contendo tokens fundamentais e componentes atômicos. O domínio e a infraestrutura de dados ficam em `packages/core/carteira_core/` (models, repositories, `ApiClient`, `Result`).
 
 ### 🎨 Tokens & Componentes
 - **Tokens:** `AppColors`, `AppSpacing`, `AppRadius`, `AppTypography`, `AppDurations`, `AppSemanticColors`.
-- **Componentes Visuais:** `AppAvatar`, `AppButton`, `AppScaffold`, `AppTextField`, `BalanceCard`, `CategoryBar`, `MoneyText`, `PasswordField`, `SectionHeader`, `StateView`, `TransactionTile`.
+- **Componentes Visuais:** `AppAvatar`, `AppButton`, `AppScaffold`, `AppTextField`, `BalanceCard`, `CategoryBar`, `MoneyText`, `PasswordField`, `SectionHeader`, `StateView`, `TransactionTile`, entre outros.
 
 Para visualizar o catálogo interativo do Design System:
 ```bash
-cd design_system/example
+cd packages/components/design_system/example
 flutter run
 ```
 
@@ -222,15 +235,18 @@ A aplicação consome um servidor mock que segue o contrato especificado na vers
 
 ## ✅ Checklist de Entrega (Mobile II)
 
-- [x] Tema extraído do Figma e centralizado em `app_theme.dart`.
-- [x] Estrutura de pastas padronizada com `common`, `components` e `screens`.
+- [x] Tema extraído do Figma e centralizado no pacote Design System (`AppTheme`).
+- [x] Estrutura de pastas padronizada com `common`, `components`, `scenes` e `storage`.
 - [x] `BaseViewModel` com `ChangeNotifier` implementado.
-- [x] Padrão **MVVM + Factory** aplicado em todos os componentes reusáveis.
-- [x] Componente `ActionButton` (primary, secondary, outline) validado contra o Figma.
-- [x] Telas navegáveis: Login, Home/Dashboard, Transações e Perfil.
+- [x] Padrão **MVVM + Factory + Coordinator** aplicado em todas as cenas.
+- [x] Cena de **Login** completa (view, view_model, factory, coordinator) com `AuthRepository`.
+- [x] **Persistência de sessão** via `AuthStorage` (`SharedPreferences`) e token Bearer.
+- [x] **Logout** encerra a sessão e retorna à cena de Login.
+- [x] **HeaderOptionsMenu** com navegação rápida, alternância de tema e logout.
+- [x] Telas navegáveis: Login, Home/Dashboard, Lançamentos, Histórico, Novo Lançamento e Perfil (com sub-cenas).
 - [x] Integração com API REST Mock (`auth`, `transactions`, `summary`, `ai`).
 - [x] Tratamento de estados da UI (Loading, Error, Empty State e Success).
-- [x] Documentação em `README.md` detalhada com link do protótipo Figma.
+- [x] Testes de cena (login, home, lançamentos, histórico, profile) e documentação em `README.md` com link do protótipo Figma.
 
 ---
 
