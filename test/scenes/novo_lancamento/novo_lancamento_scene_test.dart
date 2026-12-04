@@ -12,7 +12,11 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
-          home: NovoLancamentoFactory.create(transactionRepository: repo),
+          home: Scaffold(
+            body: NovoLancamentoFactory.create(
+              transactionRepository: repo,
+            ),
+          ),
         ),
       );
 
@@ -25,11 +29,12 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pumpAndSettle();
 
-      expect(find.text('Salvar lançamento'), findsOneWidget);
+      expect(find.byKey(const Key('novo_lancamento_submit')), findsOneWidget);
 
       // Tap Salvar lançamento to persist into Mock API
-      await tester.tap(find.text('Salvar lançamento'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('novo_lancamento_submit')));
+      await tester.pump();
+      await tester.pump();
 
       // Verify created in repository
       final listRes = await repo.list(const TransactionFilter(query: 'Mercado Pão de Açúcar'));

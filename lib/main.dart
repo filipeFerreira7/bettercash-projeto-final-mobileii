@@ -1,7 +1,7 @@
 import 'package:carteira_design_system/carteira_design_system.dart';
 import 'package:flutter/material.dart';
 
-import 'scenes/main_shell.dart';
+import 'scenes/login/login_factory.dart';
 
 /// Global theme notifier defaulting to Light theme (branco por padrão).
 final ValueNotifier<ThemeMode> themeModeNotifier =
@@ -25,7 +25,7 @@ class BetterCashApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: mode,
-          home: const MainShell(),
+          home: LoginFactory.make(),
         );
       },
     );

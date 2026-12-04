@@ -1,22 +1,125 @@
 import 'package:carteira_design_system/carteira_design_system.dart';
 import 'package:flutter/material.dart';
 
-/// Screen displaying the user's accounts and wallets.
-class AccountsScene extends StatelessWidget {
+class AccountItem {
+  AccountItem({
+    required this.name,
+    required this.type,
+    required this.balance,
+    required this.icon,
+  });
+
+  final String name;
+  final String type;
+  final String balance;
+  final IconData icon;
+}
+
+/// Screen displaying and managing the user's accounts and wallets.
+class AccountsScene extends StatefulWidget {
   const AccountsScene({super.key});
 
   static Route<void> route() => MaterialPageRoute(builder: (_) => const AccountsScene());
 
   @override
+  State<AccountsScene> createState() => _AccountsSceneState();
+}
+
+class _AccountsSceneState extends State<AccountsScene> {
+  final List<AccountItem> _accounts = [
+    AccountItem(name: 'Nubank', type: 'Conta Corrente', balance: 'R\$ 2.450,80', icon: Icons.account_balance_rounded),
+    AccountItem(name: 'Itaú', type: 'Conta Salário & Reserva', balance: 'R\$ 1.535,61', icon: Icons.account_balance_rounded),
+    AccountItem(name: 'Carteira', type: 'Dinheiro em Mão', balance: 'R\$ 300,00', icon: Icons.account_balance_wallet_rounded),
+  ];
+
+  void _showAddAccountDialog(BuildContext context) {
+    final nameController = TextEditingController();
+    final balanceController = TextEditingController(text: '0,00');
+    String accountType = 'Conta Corrente';
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return AlertDialog(
+              title: const Text('Adicionar Nova Conta'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppTextField(
+                    label: 'Nome da Conta ou Banco',
+                    hint: 'ex.: Bradesco / Inter',
+                    controller: nameController,
+                    prefixIcon: Icons.account_balance_outlined,
+                  ),
+                  const Gap.md(),
+                  AppTextField(
+                    label: 'Saldo Inicial (R\$)',
+                    controller: balanceController,
+                    keyboardType: TextInputType.number,
+                    prefixIcon: Icons.attach_money_outlined,
+                  ),
+                  const Gap.md(),
+                  DropdownButtonFormField<String>(
+                    initialValue: accountType,
+                    decoration: const InputDecoration(labelText: 'Tipo de Conta'),
+                    items: const [
+                      DropdownMenuItem(value: 'Conta Corrente', child: Text('Conta Corrente')),
+                      DropdownMenuItem(value: 'Conta Poupança', child: Text('Conta Poupança')),
+                      DropdownMenuItem(value: 'Carteira Física', child: Text('Carteira Física')),
+                      DropdownMenuItem(value: 'Investimentos', child: Text('Investimentos')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) setModalState(() => accountType = val);
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancelar'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final name = nameController.text.trim();
+                    final balance = balanceController.text.trim();
+
+                    if (name.isNotEmpty) {
+                      setState(() {
+                        _accounts.add(
+                          AccountItem(
+                            name: name,
+                            type: accountType,
+                            balance: 'R\$ ${balance.isEmpty ? '0,00' : balance}',
+                            icon: Icons.account_balance_rounded,
+                          ),
+                        );
+                      });
+                      Navigator.of(ctx).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Conta "$name" cadastrada com sucesso!'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('Adicionar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
-
-    final accounts = const [
-      (name: 'Nubank', type: 'Conta Corrente', balance: 'R\$ 2.450,80', icon: Icons.account_balance_rounded),
-      (name: 'Itaú', type: 'Conta Salário & Reserva', balance: 'R\$ 1.535,61', icon: Icons.account_balance_rounded),
-      (name: 'Carteira', type: 'Dinheiro em Mão', balance: 'R\$ 300,00', icon: Icons.account_balance_wallet_rounded),
-    ];
 
     return AppScaffold(
       showAppBar: false,
@@ -39,7 +142,7 @@ class AccountsScene extends StatelessWidget {
                 const SectionHeader(title: 'CONTAS ATIVAS'),
                 Card(
                   child: Column(
-                    children: accounts.map((acc) {
+                    children: _accounts.map((acc) {
                       return ListTile(
                         leading: Container(
                           width: 40,
@@ -76,14 +179,7 @@ class AccountsScene extends StatelessWidget {
                 AppButton(
                   label: 'Adicionar nova conta',
                   icon: Icons.add_rounded,
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Nova conta adicionada'),
-                        duration: Duration(seconds: 1),
-                      ),
-                    );
-                  },
+                  onPressed: () => _showAddAccountDialog(context),
                 ),
                 const Gap.xxl(),
               ],

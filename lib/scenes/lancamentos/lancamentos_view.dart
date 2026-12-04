@@ -2,6 +2,7 @@ import 'package:carteira_core/carteira_core.dart';
 import 'package:carteira_design_system/carteira_design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../../components/header_options_menu.dart';
 import '../../main.dart';
 import 'lancamentos_coordinator.dart';
 import 'lancamentos_view_model.dart';
@@ -129,12 +130,11 @@ class _LancamentosViewState extends State<LancamentosView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const ThemeToggleButton(),
-                IconButton(
-                  icon: Icon(
-                    Icons.more_horiz_rounded,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  onPressed: () => widget.coordinator.onOpenOptions(context),
+                HeaderOptionsMenu(
+                  onNavigateTab: (index) {
+                    vm.setTabIndex(index);
+                    widget.coordinator.onTabSelected(context, index);
+                  },
                 ),
               ],
             ),

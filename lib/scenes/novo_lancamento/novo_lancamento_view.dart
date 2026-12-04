@@ -1,6 +1,7 @@
 import 'package:carteira_core/carteira_core.dart';
 import 'package:carteira_design_system/carteira_design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'novo_lancamento_coordinator.dart';
 import 'novo_lancamento_view_model.dart';
@@ -101,6 +102,9 @@ class _NovoLancamentoViewState extends State<NovoLancamentoView> {
                           child: TextField(
                             controller: _amountController,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(RegExp(r'^\d*[\,\.]?\d{0,2}')),
+                            ],
                             style: AppTypography.displayLarge.copyWith(
                               fontWeight: FontWeight.bold,
                               color: amountColor,
@@ -315,6 +319,7 @@ class _NovoLancamentoViewState extends State<NovoLancamentoView> {
 
                     // Save Button
                     AppButton(
+                      key: const Key('novo_lancamento_submit'),
                       label: vm.isLoading ? 'Salvando...' : 'Salvar lançamento',
                       isLoading: vm.isLoading,
                       onPressed: () async {

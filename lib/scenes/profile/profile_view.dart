@@ -1,6 +1,7 @@
 import 'package:carteira_design_system/carteira_design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../../components/header_options_menu.dart';
 import '../../main.dart';
 import 'profile_coordinator.dart';
 import 'profile_view_model.dart';
@@ -25,6 +26,14 @@ class _ProfileViewState extends State<ProfileView> {
   void initState() {
     super.initState();
     widget.viewModel.loadData();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.viewModel != widget.viewModel) {
+      widget.viewModel.loadData();
+    }
   }
 
   @override
@@ -106,12 +115,17 @@ class _ProfileViewState extends State<ProfileView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const ThemeToggleButton(),
-                IconButton(
-                  icon: Icon(
-                    Icons.more_horiz_rounded,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                  onPressed: () {},
+                HeaderOptionsMenu(
+                  onNavigateTab: (index) {
+                    vm.setTabIndex(index);
+                    widget.coordinator.onTabSelected(context, index);
+                  },
+                  onLogout: () async {
+                    final success = await vm.logout();
+                    if (success && context.mounted) {
+                      widget.coordinator.onSessionClosed(context);
+                    }
+                  },
                 ),
               ],
             ),
@@ -235,7 +249,7 @@ class _ProfileViewState extends State<ProfileView> {
           onPressed: () {
             widget.coordinator.onLogout(
               context,
-              onConfirmed: () => vm.logout(),
+              onConfirmed: vm.logout,
             );
           },
         ),

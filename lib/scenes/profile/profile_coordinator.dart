@@ -1,6 +1,7 @@
 import 'package:carteira_design_system/carteira_design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../login/login_factory.dart';
 import 'sub_scenes/accounts_scene.dart';
 import 'sub_scenes/categories_scene.dart';
 import 'sub_scenes/currency_scene.dart';
@@ -81,8 +82,11 @@ class ProfileCoordinator {
     );
   }
 
-  /// Opens logout confirmation dialog.
-  void onLogout(BuildContext context, {required VoidCallback onConfirmed}) {
+  /// Opens logout confirmation dialog and ends the session once confirmed.
+  void onLogout(
+    BuildContext context, {
+    required Future<bool> Function() onConfirmed,
+  }) {
     showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -98,21 +102,32 @@ class ProfileCoordinator {
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error,
               ),
-              onPressed: () {
+              onPressed: () async {
                 Navigator.of(ctx).pop();
-                onConfirmed();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Sessão encerrada com sucesso.'),
-                    duration: Duration(seconds: 1),
-                  ),
-                );
+                final success = await onConfirmed();
+                if (!success || !context.mounted) return;
+                onSessionClosed(context);
               },
               child: const Text('Sair'),
             ),
           ],
         );
       },
+    );
+  }
+
+  /// Reports the ended session and returns to the Login scene.
+  void onSessionClosed(BuildContext context) {
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => LoginFactory.make()),
+      (route) => false,
+    );
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Sessão encerrada com sucesso.'),
+        duration: Duration(seconds: 1),
+      ),
     );
   }
 

@@ -4,6 +4,7 @@ import '../../common/viewmodel/base_view_model.dart';
 /// ViewModel for the Novo Lançamento Scene managing form fields, validation
 /// and persistence into the Mock API.
 class NovoLancamentoViewModel extends BaseViewModel {
+  // ignore: prefer_initializing_formals
   NovoLancamentoViewModel({
     required this.transactionRepository,
   });
@@ -118,49 +119,42 @@ class NovoLancamentoViewModel extends BaseViewModel {
     setLoading(true);
     clearError();
 
-    final newTransaction = switch (_selectedType) {
-      TransactionType.income => Income(
-          id: '',
-          amount: _amount,
-          description: _description.trim(),
-          category: _category,
-          date: _date,
-          account: _account,
-          note: _note.isNotEmpty ? _note : null,
-        ),
-      TransactionType.expense => Expense(
-          id: '',
-          amount: _amount,
-          description: _description.trim(),
-          category: _category,
-          date: _date,
-          account: _account,
-          note: _note.isNotEmpty ? _note : null,
-        ),
-      TransactionType.transfer => Transfer(
-          id: '',
-          amount: _amount,
-          description: _description.trim(),
-          date: _date,
-          account: _account,
-          toAccount: _toAccount,
-          category: _category,
-          note: _note.isNotEmpty ? _note : null,
-        ),
-    };
+    try {
+      final newTransaction = switch (_selectedType) {
+        TransactionType.income => Income(
+            id: '',
+            amount: _amount,
+            description: _description.trim(),
+            category: _category,
+            date: _date,
+            account: _account,
+            note: _note.isNotEmpty ? _note : null,
+          ),
+        TransactionType.expense => Expense(
+            id: '',
+            amount: _amount,
+            description: _description.trim(),
+            category: _category,
+            date: _date,
+            account: _account,
+            note: _note.isNotEmpty ? _note : null,
+          ),
+        TransactionType.transfer => Transfer(
+            id: '',
+            amount: _amount,
+            description: _description.trim(),
+            date: _date,
+            account: _account,
+            toAccount: _toAccount,
+            category: _category,
+            note: _note.isNotEmpty ? _note : null,
+          ),
+      };
 
-    final result = await transactionRepository.create(newTransaction);
-
-    return result.when(
-      ok: (_) {
-        setLoading(false);
-        return true;
-      },
-      failure: (error) {
-        setError(error.message);
-        setLoading(false);
-        return false;
-      },
-    );
+      final result = await transactionRepository.create(newTransaction);
+      return result.isOk;
+    } finally {
+      setLoading(false);
+    }
   }
 }
